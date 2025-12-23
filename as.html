@@ -1,0 +1,1464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FoodReels - Discover Amazing Food</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-primary: #0a0a0a;
+            --bg-secondary: #1a1a1a;
+            --bg-card: #222;
+            --text-primary: #fff;
+            --text-secondary: #aaa;
+            --accent: #ff4458;
+            --accent-hover: #ff5566;
+            --border: #333;
+            --success: #00d084;
+            --skeleton: #2a2a2a;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        /* Toast Notifications */
+        .toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: var(--bg-card);
+            padding: 16px 24px;
+            border-radius: 12px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+            z-index: 10000;
+            animation: slideIn 0.3s ease;
+            border-left: 4px solid var(--accent);
+        }
+
+        .toast.success { border-left-color: var(--success); }
+        .toast.error { border-left-color: var(--accent); }
+
+        @keyframes slideIn {
+            from { transform: translateX(400px); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        /* Loading Spinner */
+        .loader {
+            width: 48px;
+            height: 48px;
+            border: 4px solid var(--border);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .loading-screen {
+            position: fixed;
+            inset: 0;
+            background: var(--bg-primary);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+            z-index: 9999;
+        }
+
+        /* Header */
+        header {
+            position: sticky;
+            top: 0;
+            background: var(--bg-secondary);
+            padding: 16px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border);
+            z-index: 100;
+        }
+
+        .logo {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--accent);
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        /* Buttons */
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--accent-hover);
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background: var(--bg-card);
+            color: var(--text-primary);
+            border: 1px solid var(--border);
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--accent);
+        }
+
+        /* Login Screen */
+        .auth-container {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .auth-card {
+            background: var(--bg-secondary);
+            padding: 40px;
+            border-radius: 16px;
+            width: 100%;
+            max-width: 400px;
+            border: 1px solid var(--border);
+        }
+
+        .auth-card h1 {
+            margin-bottom: 8px;
+            font-size: 32px;
+        }
+
+        .auth-card p {
+            color: var(--text-secondary);
+            margin-bottom: 32px;
+        }
+
+        .role-selector {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        .role-option {
+            flex: 1;
+            padding: 20px;
+            background: var(--bg-card);
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.2s;
+        }
+
+        .role-option:hover {
+            border-color: var(--accent);
+        }
+
+        .role-option.active {
+            border-color: var(--accent);
+            background: rgba(255, 68, 88, 0.1);
+        }
+
+        .role-icon {
+            font-size: 32px;
+            margin-bottom: 8px;
+        }
+
+        /* Reels Feed */
+        .reels-container {
+            max-width: 500px;
+            margin: 0 auto;
+            padding-bottom: 80px;
+        }
+
+        .reel-card {
+            background: var(--bg-secondary);
+            margin: 16px;
+            border-radius: 16px;
+            overflow: hidden;
+            border: 1px solid var(--border);
+        }
+
+        .reel-media {
+            width: 100%;
+            aspect-ratio: 9/16;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .reel-video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            position: absolute;
+            top: 0;
+            left: 0;
+        }
+
+        .video-placeholder {
+            font-size: 80px;
+            z-index: 1;
+        }
+
+        .video-overlay {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0,0,0,0.3);
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+
+        .reel-media:hover .video-overlay {
+            opacity: 1;
+        }
+
+        .play-button {
+            width: 60px;
+            height: 60px;
+            background: rgba(255,255,255,0.9);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .play-button:hover {
+            transform: scale(1.1);
+        }
+
+        .reel-content {
+            padding: 20px;
+        }
+
+        .reel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 16px;
+        }
+
+        .reel-info h3 {
+            font-size: 20px;
+            margin-bottom: 4px;
+        }
+
+        .reel-price {
+            color: var(--accent);
+            font-size: 18px;
+            font-weight: 700;
+        }
+
+        .reel-partner {
+            color: var(--text-secondary);
+            font-size: 14px;
+            margin-bottom: 16px;
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+
+        .reel-partner:hover {
+            color: var(--accent);
+        }
+
+        .reel-actions {
+            display: flex;
+            gap: 12px;
+        }
+
+        .like-btn {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 16px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .like-btn:hover {
+            transform: scale(1.05);
+        }
+
+        .like-btn.liked {
+            background: rgba(255, 68, 88, 0.1);
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        .like-btn.liked .heart {
+            animation: heartBeat 0.3s ease;
+        }
+
+        @keyframes heartBeat {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.3); }
+        }
+
+        /* Partner Dashboard */
+        .dashboard {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 24px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 32px;
+        }
+
+        .stat-card {
+            background: var(--bg-secondary);
+            padding: 24px;
+            border-radius: 16px;
+            border: 1px solid var(--border);
+        }
+
+        .stat-value {
+            font-size: 36px;
+            font-weight: 700;
+            color: var(--accent);
+            margin-bottom: 8px;
+        }
+
+        .stat-label {
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+
+        /* Upload Form */
+        .upload-form {
+            background: var(--bg-secondary);
+            padding: 32px;
+            border-radius: 16px;
+            border: 1px solid var(--border);
+            max-width: 600px;
+            margin: 24px auto;
+        }
+
+        .form-group {
+            margin-bottom: 24px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        .form-group input,
+        .form-group textarea {
+            width: 100%;
+            padding: 12px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-family: inherit;
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        .file-upload {
+            border: 2px dashed var(--border);
+            padding: 40px;
+            text-align: center;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+        }
+
+        .file-upload:hover {
+            border-color: var(--accent);
+            background: rgba(255, 68, 88, 0.05);
+        }
+
+        .file-preview {
+            margin-top: 16px;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .file-preview video {
+            width: 100%;
+            max-height: 300px;
+            object-fit: cover;
+        }
+
+        /* Booking Page */
+        .booking-container {
+            max-width: 600px;
+            margin: 24px auto;
+            padding: 0 20px;
+        }
+
+        .booking-card {
+            background: var(--bg-secondary);
+            padding: 32px;
+            border-radius: 16px;
+            border: 1px solid var(--border);
+        }
+
+        .booking-video {
+            width: 100%;
+            max-height: 400px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            object-fit: cover;
+        }
+
+        .quantity-selector {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin: 24px 0;
+        }
+
+        .quantity-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            color: var(--text-primary);
+            font-size: 20px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .quantity-btn:hover {
+            background: var(--accent);
+            border-color: var(--accent);
+        }
+
+        .quantity-value {
+            font-size: 24px;
+            font-weight: 700;
+            min-width: 40px;
+            text-align: center;
+        }
+
+        /* Partner Profile */
+        .profile-header {
+            background: var(--bg-secondary);
+            padding: 32px;
+            text-align: center;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .profile-avatar {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent), #764ba2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 48px;
+            margin: 0 auto 16px;
+        }
+
+        .reels-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 4px;
+            padding: 4px;
+        }
+
+        .grid-reel {
+            aspect-ratio: 9/16;
+            background: #000;
+            border-radius: 8px;
+            overflow: hidden;
+            cursor: pointer;
+            transition: transform 0.2s;
+            position: relative;
+        }
+
+        .grid-reel video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .grid-reel:hover {
+            transform: scale(1.05);
+        }
+
+        /* Skeleton Loader */
+        .skeleton {
+            background: var(--skeleton);
+            border-radius: 8px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .skeleton::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.05), transparent);
+            animation: shimmer 1.5s infinite;
+        }
+
+        @keyframes shimmer {
+            from { transform: translateX(-100%); }
+            to { transform: translateX(100%); }
+        }
+
+        .skeleton-reel {
+            margin: 16px;
+            border-radius: 16px;
+            overflow: hidden;
+        }
+
+        .skeleton-media {
+            width: 100%;
+            aspect-ratio: 9/16;
+        }
+
+        .skeleton-text {
+            height: 20px;
+            margin: 16px 20px 8px;
+        }
+
+        .skeleton-text.short {
+            width: 60%;
+        }
+
+        /* Bottom Navigation */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: var(--bg-secondary);
+            border-top: 1px solid var(--border);
+            display: flex;
+            justify-content: space-around;
+            padding: 12px 0;
+            z-index: 100;
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: color 0.2s;
+            font-size: 12px;
+        }
+
+        .nav-item.active {
+            color: var(--accent);
+        }
+
+        .nav-icon {
+            font-size: 24px;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-secondary);
+        }
+
+        .empty-state-icon {
+            font-size: 64px;
+            margin-bottom: 16px;
+            opacity: 0.5;
+        }
+
+        /* Success Screen */
+        .success-screen {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .success-icon {
+            width: 100px;
+            height: 100px;
+            background: var(--success);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 48px;
+            margin-bottom: 24px;
+            animation: scaleIn 0.5s ease;
+        }
+
+        @keyframes scaleIn {
+            from { transform: scale(0); }
+            to { transform: scale(1); }
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Loading Screen -->
+    <div id="loadingScreen" class="loading-screen hidden">
+        <div class="loader"></div>
+        <p id="loadingText">Loading...</p>
+    </div>
+
+    <!-- App Container -->
+    <div id="app"></div>
+
+    <script>
+        // ==================== FAKE API SERVICE ====================
+        const API = {
+            async login(role) {
+                await this.delay(1500);
+                const token = 'fake-jwt-token-' + Date.now();
+                const user = {
+                    id: Date.now(),
+                    role: role,
+                    name: role === 'user' ? 'Food Lover' : 'Chef Partner',
+                    token: token
+                };
+                localStorage.setItem('auth_token', token);
+                localStorage.setItem('user', JSON.stringify(user));
+                return user;
+            },
+
+            async getReels() {
+                await this.delay(1200);
+                let reels = JSON.parse(localStorage.getItem('reels') || '[]');
+                
+                // Initialize with sample data if empty
+                if (reels.length === 0) {
+                    reels = [
+                        { 
+                            id: 1, 
+                            name: 'Truffle Pasta', 
+                            price: 24.99, 
+                            partner: 'Italiano Kitchen', 
+                            likes: 342, 
+                            emoji: '🍝',
+                            videoUrl: 'top.png',
+                            likedBy: [] 
+                        },
+                        { 
+                            id: 2, 
+                            name: 'Wagyu Burger', 
+                            price: 32.50, 
+                            partner: 'Burger Heaven', 
+                            likes: 567, 
+                            emoji: '🍔',
+                            videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4',
+                            likedBy: [] 
+                        },
+                        { 
+                            id: 3, 
+                            name: 'Sushi Platter', 
+                            price: 45.00, 
+                            partner: 'Tokyo Fusion', 
+                            likes: 891, 
+                            emoji: '🍣',
+                            videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4',
+                            likedBy: [] 
+                        },
+                        { 
+                            id: 4, 
+                            name: 'Gourmet Pizza', 
+                            price: 28.99, 
+                            partner: 'Pizza Artisan', 
+                            likes: 445, 
+                            emoji: '🍕',
+                            videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoyrides.mp4',
+                            likedBy: [] 
+                        },
+                        { 
+                            id: 5, 
+                            name: 'Chocolate Lava Cake', 
+                            price: 12.99, 
+                            partner: 'Sweet Dreams', 
+                            likes: 723, 
+                            emoji: '🍰',
+                            videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerMeltdowns.mp4',
+                            likedBy: [] 
+                        },
+                    ];
+                    localStorage.setItem('reels', JSON.stringify(reels));
+                }
+                
+                return reels;
+            },
+
+            async uploadReel(data) {
+                await this.delay(2000);
+                const reels = await this.getReels();
+                const newReel = {
+                    id: Date.now(),
+                    ...data,
+                    likes: 0,
+                    likedBy: [],
+                    emoji: this.getRandomEmoji()
+                };
+                reels.unshift(newReel);
+                localStorage.setItem('reels', JSON.stringify(reels));
+                return newReel;
+            },
+
+            async likeReel(reelId) {
+                await this.delay(300);
+                const user = JSON.parse(localStorage.getItem('user'));
+                const reels = await this.getReels();
+                const reel = reels.find(r => r.id === reelId);
+                
+                if (reel) {
+                    const likedIndex = reel.likedBy.indexOf(user.id);
+                    if (likedIndex > -1) {
+                        reel.likedBy.splice(likedIndex, 1);
+                        reel.likes--;
+                    } else {
+                        reel.likedBy.push(user.id);
+                        reel.likes++;
+                    }
+                    localStorage.setItem('reels', JSON.stringify(reels));
+                }
+                return reel;
+            },
+
+            async bookFood(data) {
+                await this.delay(1800);
+                const bookings = JSON.parse(localStorage.getItem('bookings') || '[]');
+                const newBooking = {
+                    id: Date.now(),
+                    ...data,
+                    status: 'confirmed',
+                    date: new Date().toISOString()
+                };
+                bookings.push(newBooking);
+                localStorage.setItem('bookings', JSON.stringify(bookings));
+                return newBooking;
+            },
+
+            async getPartnerStats() {
+                await this.delay(800);
+                const reels = await this.getReels();
+                const user = JSON.parse(localStorage.getItem('user'));
+                const partnerReels = reels.filter(r => r.partner === user.name);
+                const totalLikes = partnerReels.reduce((sum, r) => sum + r.likes, 0);
+                
+                return {
+                    totalReels: partnerReels.length,
+                    totalLikes: totalLikes,
+                    recentReels: partnerReels.slice(0, 5)
+                };
+            },
+
+            delay(ms) {
+                return new Promise(resolve => setTimeout(resolve, ms));
+            },
+
+            getRandomEmoji() {
+                const emojis = ['🍕', '🍔', '🍣', '🍝', '🌮', '🍱', '🍜', '🥘', '🍛', '🦞', '🥗', '🍰'];
+                return emojis[Math.floor(Math.random() * emojis.length)];
+            }
+        };
+
+        // ==================== ROUTER ====================
+        class Router {
+            constructor() {
+                this.routes = {};
+                this.currentRoute = null;
+            }
+
+            register(path, handler) {
+                this.routes[path] = handler;
+            }
+
+            navigate(path, data = {}) {
+                this.currentRoute = path;
+                const handler = this.routes[path];
+                if (handler) {
+                    handler(data);
+                }
+            }
+
+            checkAuth() {
+                const token = localStorage.getItem('auth_token');
+                return !!token;
+            }
+
+            getUser() {
+                return JSON.parse(localStorage.getItem('user') || '{}');
+            }
+
+            logout() {
+                localStorage.removeItem('auth_token');
+                localStorage.removeItem('user');
+                this.navigate('login');
+            }
+        }
+
+        const router = new Router();
+
+        // ==================== UI UTILITIES ====================
+        function showLoading(text = 'Loading...') {
+            const screen = document.getElementById('loadingScreen');
+            const textEl = document.getElementById('loadingText');
+            textEl.textContent = text;
+            screen.classList.remove('hidden');
+        }
+
+        function hideLoading() {
+            document.getElementById('loadingScreen').classList.add('hidden');
+        }
+
+        function showToast(message, type = 'success') {
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.textContent = message;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 3000);
+        }
+
+        function renderSkeletonReels() {
+            let html = '';
+            for (let i = 0; i < 3; i++) {
+                html += `
+                    <div class="skeleton-reel">
+                        <div class="skeleton skeleton-media"></div>
+                        <div class="skeleton skeleton-text"></div>
+                        <div class="skeleton skeleton-text short"></div>
+                    </div>
+                `;
+            }
+            return html;
+        }
+
+        function toggleVideo(videoId) {
+            const video = document.getElementById(videoId);
+            if (video) {
+                if (video.paused) {
+                    video.play();
+                } else {
+                    video.pause();
+                }
+            }
+        }
+
+        // ==================== LOGIN PAGE ====================
+        router.register('login', () => {
+            const app = document.getElementById('app');
+            app.innerHTML = `
+                <div class="auth-container">
+                    <div class="auth-card">
+                        <h1>🍽️ FoodReels</h1>
+                        <p>Discover amazing food experiences</p>
+                        <div class="role-selector">
+                            <div class="role-option active" data-role="user">
+                                <div class="role-icon">👤</div>
+                                <div>User</div>
+                            </div>
+                            <div class="role-option" data-role="partner">
+                                <div class="role-icon">👨‍🍳</div>
+                                <div>Food Partner</div>
+                            </div>
+                        </div>
+                        <button class="btn btn-primary" style="width: 100%;" onclick="handleLogin()">
+                            Continue
+                        </button>
+                    </div>
+                </div>
+            `;
+
+            // Role selection
+            document.querySelectorAll('.role-option').forEach(option => {
+                option.addEventListener('click', () => {
+                    document.querySelectorAll('.role-option').forEach(o => o.classList.remove('active'));
+                    option.classList.add('active');
+                });
+            });
+        });
+
+        async function handleLogin() {
+            const selectedRole = document.querySelector('.role-option.active').dataset.role;
+            showLoading('Authenticating...');
+            
+            try {
+                const user = await API.login(selectedRole);
+                hideLoading();
+                showToast(`Welcome, ${user.name}!`);
+                
+                if (user.role === 'user') {
+                    router.navigate('feed');
+                } else {
+                    router.navigate('dashboard');
+                }
+            } catch (error) {
+                hideLoading();
+                showToast('Login failed. Please try again.', 'error');
+            }
+        }
+
+        // ==================== USER FEED ====================
+        router.register('feed', async () => {
+            const app = document.getElementById('app');
+            const user = router.getUser();
+            
+            app.innerHTML = `
+                <header>
+                    <div class="logo">FoodReels</div>
+                    <div class="header-actions">
+                        <button class="btn btn-secondary" onclick="router.logout()">Logout</button>
+                    </div>
+                </header>
+                <div class="reels-container" id="reelsContainer">
+                    ${renderSkeletonReels()}
+                </div>
+                <div class="bottom-nav">
+                    <div class="nav-item active">
+                        <div class="nav-icon">🏠</div>
+                        <div>Home</div>
+                    </div>
+                    <div class="nav-item" onclick="showToast('Feature coming soon!')">
+                        <div class="nav-icon">🔍</div>
+                        <div>Explore</div>
+                    </div>
+                    <div class="nav-item" onclick="showToast('Feature coming soon!')">
+                        <div class="nav-icon">❤️</div>
+                        <div>Saved</div>
+                    </div>
+                    <div class="nav-item" onclick="showToast('Feature coming soon!')">
+                        <div class="nav-icon">👤</div>
+                        <div>Profile</div>
+                    </div>
+                </div>
+            `;
+
+            try {
+                const reels = await API.getReels();
+                renderReels(reels);
+            } catch (error) {
+                showToast('Failed to load reels', 'error');
+            }
+        });
+
+        function renderReels(reels) {
+            const container = document.getElementById('reelsContainer');
+            const user = router.getUser();
+            
+            if (reels.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">🍽️</div>
+                        <h2>No reels yet</h2>
+                        <p>Check back later for delicious content!</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = reels.map(reel => {
+                const isLiked = reel.likedBy.includes(user.id);
+                return `
+                    <div class="reel-card">
+                        <div class="reel-media">
+                            <video id="video-${reel.id}" class="reel-video" loop muted playsinline>
+                                <source src="${reel.videoUrl}" type="video/mp4">
+                            </video>
+                            <div class="video-overlay" onclick="toggleVideo('video-${reel.id}')">
+                                <div class="play-button">▶</div>
+                            </div>
+                        </div>
+                        <div class="reel-content">
+                            <div class="reel-header">
+                                <div class="reel-info">
+                                    <h3>${reel.name}</h3>
+                                    <div class="reel-price">${reel.price}</div>
+                                </div>
+                            </div>
+                            <div class="reel-partner" onclick="router.navigate('profile', ${reel.id})">
+                                👨‍🍳 ${reel.partner}
+                            </div>
+                            <div class="reel-actions">
+                                <button class="like-btn ${isLiked ? 'liked' : ''}" onclick="handleLike(${reel.id})">
+                                    <span class="heart">${isLiked ? '❤️' : '🤍'}</span>
+                                    <span>${reel.likes}</span>
+                                </button>
+                                <button class="btn btn-primary" style="flex: 1;" onclick="router.navigate('booking', ${reel.id})">
+                                    Book Now
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // Auto-play first video
+            setTimeout(() => {
+                const firstVideo = document.querySelector('.reel-video');
+                if (firstVideo) firstVideo.play();
+            }, 100);
+        }
+
+        async function handleLike(reelId) {
+            try {
+                const updatedReel = await API.likeReel(reelId);
+                const reels = await API.getReels();
+                renderReels(reels);
+            } catch (error) {
+                showToast('Failed to like', 'error');
+            }
+        }
+
+        // ==================== BOOKING PAGE ====================
+        router.register('booking', async (reelId) => {
+            showLoading('Loading...');
+            const app = document.getElementById('app');
+            
+            try {
+                const reels = await API.getReels();
+                const reel = reels.find(r => r.id === reelId);
+                hideLoading();
+
+                if (!reel) {
+                    showToast('Food not found', 'error');
+                    router.navigate('feed');
+                    return;
+                }
+
+                app.innerHTML = `
+                    <header>
+                        <button class="btn btn-secondary" onclick="router.navigate('feed')">← Back</button>
+                        <div class="logo">Book Food</div>
+                        <div></div>
+                    </header>
+                    <div class="booking-container">
+                        <div class="booking-card">
+                            <video class="booking-video" controls loop>
+                                <source src="${reel.videoUrl}" type="video/mp4">
+                            </video>
+                            <div style="text-align: center; margin-bottom: 24px;">
+                                <h2>${reel.name}</h2>
+                                <div class="reel-price" style="font-size: 24px;">${reel.price}</div>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label>Quantity</label>
+                                <div class="quantity-selector">
+                                    <button class="quantity-btn" onclick="updateQuantity(-1)">−</button>
+                                    <div class="quantity-value" id="quantity">1</div>
+                                    <button class="quantity-btn" onclick="updateQuantity(1)">+</button>
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label>Delivery Address</label>
+                                <textarea id="address" placeholder="Enter your delivery address..." required></textarea>
+                            </div>
+
+                            <div style="margin: 24px 0; padding: 16px; background: var(--bg-card); border-radius: 8px;">
+                                <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+                                    <span>Subtotal:</span>
+                                    <span>$<span id="subtotal">${reel.price}</span></span>
+                                </div>
+                                <div style="display: flex; justify-content: space-between; font-size: 18px; font-weight: 700; color: var(--accent);">
+                                    <span>Total:</span>
+                                    <span>$<span id="total">${reel.price}</span></span>
+                                </div>
+                            </div>
+
+                            <button class="btn btn-primary" style="width: 100%;" onclick="handleBooking(${reel.id}, ${reel.price})">
+                                Confirm Booking
+                            </button>
+                        </div>
+                    </div>
+                `;
+            } catch (error) {
+                hideLoading();
+                showToast('Failed to load', 'error');
+            }
+        });
+
+        let currentQuantity = 1;
+
+        function updateQuantity(delta) {
+            currentQuantity = Math.max(1, currentQuantity + delta);
+            document.getElementById('quantity').textContent = currentQuantity;
+            
+            const pricePerItem = parseFloat(document.getElementById('subtotal').textContent) / (currentQuantity - delta);
+            const newTotal = (pricePerItem * currentQuantity).toFixed(2);
+            
+            document.getElementById('subtotal').textContent = newTotal;
+            document.getElementById('total').textContent = newTotal;
+        }
+
+        async function handleBooking(reelId, price) {
+            const address = document.getElementById('address').value.trim();
+            
+            if (!address) {
+                showToast('Please enter delivery address', 'error');
+                return;
+            }
+
+            showLoading('Processing booking...');
+
+            try {
+                const reels = await API.getReels();
+                const reel = reels.find(r => r.id === reelId);
+                
+                await API.bookFood({
+                    reelId,
+                    foodName: reel.name,
+                    quantity: currentQuantity,
+                    address,
+                    total: (price * currentQuantity).toFixed(2)
+                });
+
+                hideLoading();
+                router.navigate('booking-success');
+            } catch (error) {
+                hideLoading();
+                showToast('Booking failed. Please try again.', 'error');
+            }
+        }
+
+        // ==================== BOOKING SUCCESS ====================
+        router.register('booking-success', () => {
+            const app = document.getElementById('app');
+            app.innerHTML = `
+                <div class="success-screen">
+                    <div class="success-icon">✓</div>
+                    <h1 style="font-size: 32px; margin-bottom: 16px;">Booking Confirmed!</h1>
+                    <p style="color: var(--text-secondary); margin-bottom: 32px;">
+                        Your delicious meal is on its way!
+                    </p>
+                    <button class="btn btn-primary" onclick="router.navigate('feed')">
+                        Back to Feed
+                    </button>
+                </div>
+            `;
+        });
+
+        // ==================== PARTNER DASHBOARD ====================
+        router.register('dashboard', async () => {
+            const app = document.getElementById('app');
+            const user = router.getUser();
+            
+            app.innerHTML = `
+                <header>
+                    <div class="logo">Partner Dashboard</div>
+                    <div class="header-actions">
+                        <button class="btn btn-secondary" onclick="router.logout()">Logout</button>
+                    </div>
+                </header>
+                <div class="dashboard">
+                    <div class="stats-grid">
+                        <div class="stat-card skeleton" style="height: 120px;"></div>
+                        <div class="stat-card skeleton" style="height: 120px;"></div>
+                        <div class="stat-card skeleton" style="height: 120px;"></div>
+                    </div>
+                </div>
+                <div class="bottom-nav">
+                    <div class="nav-item active">
+                        <div class="nav-icon">📊</div>
+                        <div>Dashboard</div>
+                    </div>
+                    <div class="nav-item" onclick="router.navigate('upload')">
+                        <div class="nav-icon">➕</div>
+                        <div>Upload</div>
+                    </div>
+                    <div class="nav-item" onclick="showToast('Feature coming soon!')">
+                        <div class="nav-icon">💬</div>
+                        <div>Messages</div>
+                    </div>
+                    <div class="nav-item" onclick="showToast('Feature coming soon!')">
+                        <div class="nav-icon">⚙️</div>
+                        <div>Settings</div>
+                    </div>
+                </div>
+            `;
+
+            try {
+                const stats = await API.getPartnerStats();
+                renderDashboard(stats);
+            } catch (error) {
+                showToast('Failed to load stats', 'error');
+            }
+        });
+
+        function renderDashboard(stats) {
+            const dashboard = document.querySelector('.dashboard');
+            dashboard.innerHTML = `
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-value">${stats.totalReels}</div>
+                        <div class="stat-label">Total Reels</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">${stats.totalLikes}</div>
+                        <div class="stat-label">Total Likes</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">${stats.totalReels > 0 ? Math.round(stats.totalLikes / stats.totalReels) : 0}</div>
+                        <div class="stat-label">Avg. Likes/Reel</div>
+                    </div>
+                </div>
+
+                <div style="background: var(--bg-secondary); padding: 24px; border-radius: 16px; border: 1px solid var(--border);">
+                    <h2 style="margin-bottom: 16px;">Recent Reels</h2>
+                    ${stats.recentReels.length === 0 ? `
+                        <div class="empty-state">
+                            <div class="empty-state-icon">🍽️</div>
+                            <p>No reels uploaded yet</p>
+                            <button class="btn btn-primary" onclick="router.navigate('upload')" style="margin-top: 16px;">
+                                Upload Your First Reel
+                            </button>
+                        </div>
+                    ` : stats.recentReels.map(reel => `
+                        <div style="display: flex; gap: 16px; padding: 16px; background: var(--bg-card); border-radius: 8px; margin-bottom: 12px;">
+                            <video style="width: 80px; height: 120px; object-fit: cover; border-radius: 8px;" muted loop autoplay>
+                                <source src="${reel.videoUrl}" type="video/mp4">
+                            </video>
+                            <div style="flex: 1;">
+                                <h3>${reel.name}</h3>
+                                <div style="color: var(--text-secondary); font-size: 14px;">
+                                    ❤️ ${reel.likes} likes • ${reel.price}
+                                </div>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        // ==================== UPLOAD REEL ====================
+        let uploadedVideoUrl = null;
+
+        router.register('upload', () => {
+            const app = document.getElementById('app');
+            app.innerHTML = `
+                <header>
+                    <button class="btn btn-secondary" onclick="router.navigate('dashboard')">← Back</button>
+                    <div class="logo">Upload Reel</div>
+                    <div></div>
+                </header>
+                <div class="upload-form">
+                    <h2 style="margin-bottom: 24px;">Create New Food Reel</h2>
+                    
+                    <div class="form-group">
+                        <label>Food Video</label>
+                        <div class="file-upload" onclick="document.getElementById('fileInput').click()">
+                            <input type="file" id="fileInput" accept="video/*" style="display: none;">
+                            <div style="font-size: 48px; margin-bottom: 8px;">📹</div>
+                            <div>Click to upload video</div>
+                            <div style="font-size: 12px; color: var(--text-secondary); margin-top: 4px;">
+                                Recommended: Vertical video (9:16 ratio)
+                            </div>
+                        </div>
+                        <div id="videoPreview" class="file-preview hidden"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Food Name</label>
+                        <input type="text" id="foodName" placeholder="e.g., Truffle Pasta" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Price ($)</label>
+                        <input type="number" id="foodPrice" placeholder="0.00" step="0.01" min="0" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Description</label>
+                        <textarea id="foodDescription" placeholder="Tell people about your amazing dish..."></textarea>
+                    </div>
+
+                    <button class="btn btn-primary" style="width: 100%;" onclick="handleUpload()">
+                        Upload Reel
+                    </button>
+                </div>
+                <div style="height: 80px;"></div>
+            `;
+
+            document.getElementById('fileInput').addEventListener('change', (e) => {
+                if (e.target.files.length > 0) {
+                    const file = e.target.files[0];
+                    const videoUrl = URL.createObjectURL(file);
+                    uploadedVideoUrl = videoUrl;
+                    
+                    const preview = document.getElementById('videoPreview');
+                    preview.innerHTML = `<video controls loop style="width: 100%; max-height: 400px; border-radius: 8px;">
+                        <source src="${videoUrl}" type="video/mp4">
+                    </video>`;
+                    preview.classList.remove('hidden');
+                    
+                    showToast(`Video selected: ${file.name}`);
+                }
+            });
+        });
+
+        async function handleUpload() {
+            const name = document.getElementById('foodName').value.trim();
+            const price = parseFloat(document.getElementById('foodPrice').value);
+            const description = document.getElementById('foodDescription').value.trim();
+            const fileInput = document.getElementById('fileInput');
+
+            if (!name || !price || !fileInput.files.length) {
+                showToast('Please fill all required fields', 'error');
+                return;
+            }
+
+            showLoading('Uploading reel...');
+
+            try {
+                const user = router.getUser();
+                await API.uploadReel({
+                    name,
+                    price,
+                    description,
+                    partner: user.name,
+                    videoUrl: uploadedVideoUrl || 'https://assets.mixkit.co/videos/preview/mixkit-chef-cooking-pasta-in-a-pan-4256-large.mp4'
+                });
+
+                hideLoading();
+                showToast('Reel uploaded successfully!');
+                uploadedVideoUrl = null;
+                router.navigate('dashboard');
+            } catch (error) {
+                hideLoading();
+                showToast('Upload failed. Please try again.', 'error');
+            }
+        }
+
+        // ==================== PARTNER PROFILE ====================
+        router.register('profile', async (reelId) => {
+            showLoading('Loading profile...');
+            const app = document.getElementById('app');
+
+            try {
+                const reels = await API.getReels();
+                const reel = reels.find(r => r.id === reelId);
+                const partnerReels = reels.filter(r => r.partner === reel.partner);
+                const totalLikes = partnerReels.reduce((sum, r) => sum + r.likes, 0);
+
+                hideLoading();
+
+                app.innerHTML = `
+                    <header>
+                        <button class="btn btn-secondary" onclick="router.navigate('feed')">← Back</button>
+                        <div class="logo">Partner Profile</div>
+                        <div></div>
+                    </header>
+                    <div class="profile-header">
+                        <div class="profile-avatar">👨‍🍳</div>
+                        <h2>${reel.partner}</h2>
+                        <div style="display: flex; gap: 32px; justify-content: center; margin-top: 16px; color: var(--text-secondary);">
+                            <div>
+                                <div style="font-size: 24px; font-weight: 700; color: var(--text-primary);">${partnerReels.length}</div>
+                                <div style="font-size: 14px;">Reels</div>
+                            </div>
+                            <div>
+                                <div style="font-size: 24px; font-weight: 700; color: var(--text-primary);">${totalLikes}</div>
+                                <div style="font-size: 14px;">Likes</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="reels-grid">
+                        ${partnerReels.map(r => `
+                            <div class="grid-reel" onclick="showToast('Opening reel...')">
+                                <video muted loop autoplay playsinline>
+                                    <source src="${r.videoUrl}" type="video/mp4">
+                                </video>
+                            </div>
+                        `).join('')}
+                    </div>
+                    <div style="height: 80px;"></div>
+                `;
+            } catch (error) {
+                hideLoading();
+                showToast('Failed to load profile', 'error');
+                router.navigate('feed');
+            }
+        });
+
+        // ==================== INITIALIZATION ====================
+        function init() {
+            if (router.checkAuth()) {
+                const user = router.getUser();
+                if (user.role === 'user') {
+                    router.navigate('feed');
+                } else {
+                    router.navigate('dashboard');
+                }
+            } else {
+                router.navigate('login');
+            }
+        }
+
+        // Start the app
+        init();
+    </script>
+</body>
+</html>
